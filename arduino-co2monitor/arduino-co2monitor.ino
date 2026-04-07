@@ -95,9 +95,11 @@ void bleDisconnectHandler(BLEDevice central);
 
 // Test function
 void PrintUint64(uint64_t& value) {
+  if (Serial) {
     Serial.print("0x");
     Serial.print((uint32_t)(value >> 32), HEX);
     Serial.print((uint32_t)(value & 0xFFFFFFFF), HEX);
+  }
 }
 
 // Moving average formula adapted from:
@@ -142,19 +144,29 @@ void movingAverage(float valueCO2, float valueTemp, float valueHumid) {
 }
 
 void bleConnectHandler(BLEDevice central) {
+  if (Serial) {
     Serial.print("Connected event, central: ");
     Serial.println(central.address());
+  }
 }
 
 // IMPORTANT: Restart advertising after a disconnection
 void bleDisconnectHandler(BLEDevice central) {
+  if (Serial) {
     Serial.print("Disconnected event, central: ");
     Serial.println(central.address());
     Serial.println("Restarting advertising...");
-    BLE.advertise();
+  }
+  BLE.advertise();
 }
 
 void setup() {
+  // Debugging: add a delay to let everything turn on
+  delay(500);
+  // Enable writing to the built-in LED for signaling errors
+  pinMode(LED_BUILTIN, OUTPUT);
+  digitalWrite(LED_BUILTIN, LOW); // Ensure it starts off
+
   // Begin Serial communication (if possible)
   Serial.begin(9600);
   unsigned long startTime = millis();
@@ -169,21 +181,21 @@ void setup() {
 
   // Ensure that sensor is in a clean state
   err = sensor.wakeUp();
-  if (err != NO_ERROR) {
+  if (err != NO_ERROR && Serial) {
     Serial.print("Error trying to execute wakeUp(): ");
     errorToString(err, errorMessage, sizeof errorMessage);
     Serial.println(errorMessage);
   }
   // Stop periodic measurements
   err = sensor.stopPeriodicMeasurement();
-  if (err != NO_ERROR) {
+  if (err != NO_ERROR && Serial) {
       Serial.print("Error trying to execute stopPeriodicMeasurement(): ");
       errorToString(err, errorMessage, sizeof errorMessage);
       Serial.println(errorMessage);
   }
   // Restart sensor
   err = sensor.reinit();
-  if (err != NO_ERROR) {
+  if (err != NO_ERROR && Serial) {
       Serial.print("Error trying to execute reinit(): ");
       errorToString(err, errorMessage, sizeof errorMessage);
       Serial.println(errorMessage);
@@ -192,21 +204,25 @@ void setup() {
   uint64_t serialNumber = 0;
   err = sensor.getSerialNumber(serialNumber);
   if (err != NO_ERROR) {
+    if (Serial) {
       Serial.print("Error trying to execute getSerialNumber(): ");
       errorToString(err, errorMessage, sizeof errorMessage);
       Serial.println(errorMessage);
-      return;
+    }
+    return;
   }
   // Restart periodic measurements
   err = sensor.startPeriodicMeasurement();
   if (err != NO_ERROR) {
+    if (Serial) {
       Serial.print("Error trying to execute startPeriodicMeasurement(): ");
       errorToString(err, errorMessage, sizeof errorMessage);
       Serial.println(errorMessage);
-      return;
+    }
+    return;
   }
   // Start the Bluetooth LE module
-  if (!BLE.begin()) {
+  if (!BLE.begin() and Serial) {
     Serial.println("Error starting the Bluetooth module");
   }
 
@@ -233,9 +249,12 @@ void setup() {
 
   BLE.advertise();
 
-  Serial.println();
-  Serial.println("Avg CO2 [ppm], Curr CO2 [ppm], Avg Temp [F], Curr Temp [F], Avg RelHum [%], Curr RelHum [%]");
-  Serial.println();
+  if (Serial) {
+    Serial.println();
+    Serial.println(
+            "Avg CO2 [ppm], Curr CO2 [ppm], Avg Temp [F], Curr Temp [F], Avg RelHum [%], Curr RelHum [%]");
+    Serial.println();
+  }
 
 }
 
@@ -262,6 +281,10 @@ void loop() {
       
       // Send the readings to the central device via BLE
       transmitReadings(readingsArr, readingsArrSize);
+    } else if (err != NO_ERROR) {
+      // Error checking: send a bad value to the central device
+      co2Characteristic.writeValue((uint16_t)65535);
+      delay(500);
     }
   }
 }
@@ -272,9 +295,11 @@ void getReadings(float *readingsArr, size_t numElements) {
   // Check if there is data ready
   err = sensor.getDataReadyStatus(dataReady);
   if (err != NO_ERROR) {
-    Serial.print("Error trying to execute getDataReadyStatus(): ");
-    errorToString(err, errorMessage, sizeof errorMessage);
-    Serial.println(errorMessage);
+    if (Serial) {
+      Serial.print("Error trying to execute getDataReadyStatus(): ");
+      errorToString(err, errorMessage, sizeof errorMessage);
+      Serial.println(errorMessage);
+    }
     return;
   }
 
@@ -283,9 +308,11 @@ void getReadings(float *readingsArr, size_t numElements) {
     delay(100);
     err = sensor.getDataReadyStatus(dataReady);
     if (err != NO_ERROR) {
-      Serial.print("Error trying to execute getDataReadyStatus(): ");
-      errorToString(err, errorMessage, sizeof errorMessage);
-      Serial.println(errorMessage);
+      if (Serial) {
+        Serial.print("Error trying to execute getDataReadyStatus(): ");
+        errorToString(err, errorMessage, sizeof errorMessage);
+        Serial.println(errorMessage);
+      }
       return;
     }
   }
@@ -295,27 +322,33 @@ void getReadings(float *readingsArr, size_t numElements) {
 
   // Check that readings were received
   if (err != NO_ERROR) {
+    // Error checking: turn on LED to indicate an issue with getting readings
+    digitalWrite(LED_BUILTIN, HIGH);
+    if (Serial) {
       Serial.print("Error trying to execute readMeasurement(): ");
       errorToString(err, errorMessage, sizeof errorMessage);
       Serial.println(errorMessage);
-      return;
+    }
+    return;
   } else {
     movingAverage(readingCO2, readingTemp, readingHumid);
   }
 
   // Print the information
-  Serial.print((uint16_t)avgCO2);
-  Serial.print(" , ");
-  Serial.print(readingCO2);
-  Serial.print(" , ");
-  Serial.print(avgTemp * 9 / 5 + 32);
-  Serial.print(" , ");
-  Serial.print(readingTemp * 9 / 5 + 32);
-  Serial.print(" , ");
-  Serial.print(avgHumid);
-  Serial.print(" , ");
-  Serial.print(readingHumid);
-  Serial.println();
+  if (Serial) {
+    Serial.print((uint16_t) avgCO2);
+    Serial.print(" , ");
+    Serial.print(readingCO2);
+    Serial.print(" , ");
+    Serial.print(avgTemp * 9 / 5 + 32);
+    Serial.print(" , ");
+    Serial.print(readingTemp * 9 / 5 + 32);
+    Serial.print(" , ");
+    Serial.print(avgHumid);
+    Serial.print(" , ");
+    Serial.print(readingHumid);
+    Serial.println();
+  }
 
   // Store the readings
   readingsArr[0] = readingCO2;

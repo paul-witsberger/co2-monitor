@@ -255,7 +255,7 @@ object BluetoothHandler {
             // TODO consider adding an error state depending on how the disconnect happened
             // Check if this was an intentional disconnect or a drop
             if (status != HciStatus.SUCCESS) {
-                _bleConnectionState.value = BleConnectionState.Connecting(peripheral.name)
+                _bleConnectionState.value = BleConnectionState.Connecting(peripheral.name, peripheral)
                 // Auto-reconnect infinitely in the background
                 centralManager.autoConnect(peripheral, peripheralCallback)
             } else {
@@ -332,7 +332,7 @@ object BluetoothHandler {
     fun connect(peripheral: BluetoothPeripheral) {
         bleHandler.removeCallbacksAndMessages(null)
         centralManager.stopScan()
-        _bleConnectionState.value = BleConnectionState.Connecting(peripheral.name)
+        _bleConnectionState.value = BleConnectionState.Connecting(peripheral.name, peripheral)
         centralManager.connect(peripheral, peripheralCallback)
     }
 

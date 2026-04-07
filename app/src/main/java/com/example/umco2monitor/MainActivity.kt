@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -44,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationCompat
 import com.example.umco2monitor.ui.theme.UMCO2MonitorTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -52,7 +55,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
-import kotlin.text.append
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -135,7 +137,7 @@ class MainActivity : ComponentActivity() {
      * Checks if the app is currently exempt from battery optimizations.
      */
     fun isIgnoringBatteryOptimizations(): Boolean {
-        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
         return powerManager.isIgnoringBatteryOptimizations(packageName)
     }
 
@@ -148,6 +150,42 @@ class MainActivity : ComponentActivity() {
             data = Uri.parse("package:$packageName")
         }
         startActivity(intent)
+    }
+
+    /**
+     * Shows a standard, swipeable notification when the background service is stopped.
+     */
+    @SuppressLint("MissingPermission") // Permissions are requested at app startup
+    fun showOfflineNotification(state: BleConnectionState) {
+        val manager = this.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+
+        val statusText: String = when (state) {
+            is BleConnectionState.Disconnected -> "Status: Disconnected"
+            is BleConnectionState.Scanning -> "Status: Scanning..."
+            is BleConnectionState.Error -> "Status: Error"
+            else -> return
+        }
+
+        val notificationIntent = Intent(this, MainActivity::class.java)
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            notificationIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val notification = NotificationCompat.Builder(this, "MeasurementServiceChannel")
+            .setContentTitle("UM CO2 Monitor")
+            .setContentText(statusText)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentIntent(pendingIntent)
+            .setSilent(true)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW) // move notification to the "Silent" section
+            .build()
+
+        // Post as ID 2 so the OS doesn't delete it while killing the service (which uses ID 1)
+        manager.notify(2, notification)
     }
 }
 
@@ -167,9 +205,13 @@ fun MainScreen(viewModel: SensorViewModel, activity: MainActivity, modifier: Mod
     var showBatteryWarning by remember { mutableStateOf(!activity.isIgnoringBatteryOptimizations()) }
 
     LaunchedEffect(bleConnectionState) {
+        val manager: NotificationManager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
         when (bleConnectionState) {
             is BleConnectionState.Connected,
             is BleConnectionState.Connecting -> {
+                // Clear the existing notification if it exists
+                manager.cancel(2)
                 // Keep the service alive during connections and auto-reconnect attempts
                 val intent: Intent = Intent(activity, MeasurementService::class.java)
                 activity.startService(intent)
@@ -178,6 +220,8 @@ fun MainScreen(viewModel: SensorViewModel, activity: MainActivity, modifier: Mod
                 // Stop the service if Disconnected intentionally or on Error
                 val intent: Intent = Intent(activity, MeasurementService::class.java)
                 activity.stopService(intent)
+                // Change the unswipeable notification to a swipeable one
+                activity.showOfflineNotification(bleConnectionState)
             }
         }
     }
@@ -201,7 +245,7 @@ fun MainScreen(viewModel: SensorViewModel, activity: MainActivity, modifier: Mod
                 onDeviceClicked = { device: DiscoveredDevice -> viewModel.connectToDevice(device) },
                 onStopScanClicked = { viewModel.stopScan() }
             )
-            is BleConnectionState.Connecting -> ConnectingScreen(deviceName = state.deviceName)
+            is BleConnectionState.Connecting -> ConnectingScreen(deviceName = state.deviceName, onCancelClicked = { viewModel.disconnect() } )
             is BleConnectionState.Connected -> ConnectedScreen(viewModel)
             is BleConnectionState.Error -> {
                 val isPermissionError: Boolean = state.message.contains("permission", ignoreCase = true)
@@ -733,11 +777,24 @@ fun DeviceListItem(device: DiscoveredDevice, onClick: () -> Unit) {
  * @param deviceName Name of the device currently being connected to.
  */
 @Composable
-fun ConnectingScreen(deviceName: String?) {
+fun ConnectingScreen(deviceName: String?, onCancelClicked: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        // Loading indicator
         CircularProgressIndicator()
         Spacer(modifier = Modifier.height(16.dp))
         Text("Connecting to ${deviceName ?: "Device"}...", style = MaterialTheme.typography.titleMedium)
+
+        // Cancel Button
+        Spacer(modifier = Modifier.height(32.dp))
+        Button(
+            onClick = onCancelClicked,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer
+            )
+        ) {
+            Text("Cancel")
+        }
     }
 }
 
@@ -761,6 +818,12 @@ fun ErrorScreen(message: String, onRerequestClicked: () -> Unit, onSettingsClick
     }
 }
 
+/**
+ * Dialog suggesting to the user to allow battery optimizations.
+ *
+ * @param onDismiss Callback when dialog is dismissed.
+ * @param onRequest Callback when request button is clicked.
+ */
 @Composable
 fun BatteryOptimizationWarningDialog(
     onDismiss: () -> Unit,

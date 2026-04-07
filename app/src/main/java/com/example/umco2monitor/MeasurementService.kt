@@ -18,10 +18,12 @@ import android.os.PowerManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import timber.log.Timber
 
 /**
@@ -83,6 +85,13 @@ class MeasurementService : Service() {
         val filter = IntentFilter(ACTION_DISMISS_ALARM)
         ContextCompat.registerReceiver(this, dismissReceiver, filter,
             ContextCompat.RECEIVER_NOT_EXPORTED)
+
+        // Observe the BLE state and update the notification dynamically
+        BluetoothHandler.bleConnectionState.onEach { state: BleConnectionState ->
+            val statusText: String = getStatusText(state)
+            val manager: NotificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            manager.notify(NOTIFICATION_ID, createServiceNotification(statusText))
+        }.launchIn(serviceScope)
     }
 
     /**
@@ -114,7 +123,9 @@ class MeasurementService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Timber.d("MeasurementService is starting.")
         createNotificationChannel()
-        val notification: Notification = createServiceNotification()
+
+        val currentState: BleConnectionState = BluetoothHandler.bleConnectionState.value
+        val notification: Notification = createServiceNotification(getStatusText(currentState))
 
         // On API 33 and above, POST_NOTIFICATIONS permission is required
         val postNotificationsGranted: Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -150,21 +161,33 @@ class MeasurementService : Service() {
      */
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun createServiceNotification(): Notification {
+    private fun getStatusText(state: BleConnectionState): String {
+        return when (state) {
+            is BleConnectionState.Connected -> "Status: Active"
+            is BleConnectionState.Connecting -> "Status: Connecting"
+            is BleConnectionState.Disconnected -> "Status: Disconnected"
+            is BleConnectionState.Error -> "Status: Error"
+            is BleConnectionState.Scanning -> "Status: Scanning"
+        }
+    }
+
+    private fun createServiceNotification(statusText: String): Notification {
         val notificationIntent: Intent = Intent(this, MainActivity::class.java)
         val pendingIntent: PendingIntent = PendingIntent.getActivity(
             this,
             0,
             notificationIntent,
-            PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("UM CO2 Monitor")
-            .setContentText("Actively monitoring sensor readings.")
+            .setContentText(statusText)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW) // Move notification to "Silent" section
             .build()
     }
 
@@ -172,7 +195,7 @@ class MeasurementService : Service() {
         val serviceChannel: NotificationChannel = NotificationChannel(
             CHANNEL_ID,
             "Measurement Service",
-            NotificationManager.IMPORTANCE_DEFAULT
+            NotificationManager.IMPORTANCE_LOW
         )
         val manager: NotificationManager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(serviceChannel)

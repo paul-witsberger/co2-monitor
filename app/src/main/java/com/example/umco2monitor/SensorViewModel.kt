@@ -51,7 +51,7 @@ sealed interface BleConnectionState {
      * Represents a connecting state.
      * @property deviceName The name of the device being connected to.
      */
-    data class Connecting(val deviceName: String?) : BleConnectionState
+    data class Connecting(val deviceName: String?, val peripheral: BluetoothPeripheral? = null) : BleConnectionState
 
     /**
      * Represents a connected state.
@@ -246,9 +246,17 @@ class SensorViewModel(private val application: Application) : ViewModel() {
      * Disconnects from the currently connected BLE device.
      */
     fun disconnect() {
-        val currentState: BleConnectionState = bleConnectionState.value
-        if (currentState is BleConnectionState.Connected) {
-            BluetoothHandler.disconnect(currentState.peripheral)
+        when (val currentState: BleConnectionState = bleConnectionState.value) {
+            is BleConnectionState.Connected -> {
+                BluetoothHandler.disconnect(currentState.peripheral)
+            }
+            is BleConnectionState.Connecting -> {
+                currentState.peripheral?.let { peripheral: BluetoothPeripheral ->
+                    BluetoothHandler.disconnect(peripheral)
+                }
+                _bleConnectionState.value = BleConnectionState.Disconnected
+            }
+            else -> {}
         }
     }
 }
