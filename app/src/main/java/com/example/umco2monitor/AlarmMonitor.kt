@@ -94,6 +94,7 @@ class AlarmMonitor(
         now: Instant,
         timeFormat: SimpleDateFormat
     ) {
+        // TODO implement a sensor low battery alarm (and maybe a phone low battery alarm)
         val isOutOfRange: Boolean = if (isHighAlarm) currentValue > threshold else currentValue < threshold
 
         if (isOutOfRange) {
@@ -162,6 +163,7 @@ class AlarmMonitor(
         }
     }
 
+    // TODO where should this function be called?
     /**
      * Called when the user manually dismisses the alarm, or when conditions return to normal.
      */

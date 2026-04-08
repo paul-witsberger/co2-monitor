@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationCompat
 import com.example.umco2monitor.ui.theme.UMCO2MonitorTheme
+import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -66,6 +67,7 @@ import kotlin.time.Instant
 /**
  * Main activity of the application. This is the entry point of the app.
  */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: SensorViewModel by viewModels { SensorViewModelFactory(application) }
 
@@ -301,7 +303,8 @@ fun LiveView(viewModel: SensorViewModel) {
     ) {
         Text("Current Readings", style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(32.dp))
-        
+
+        // TODO implement a "stale data" check to signify if the most recent update is old
         ReadingCard(label = "CO2", value = co2Value?.toString() ?: "--", unit = "ppm", color = colorResource(id = R.color.michigan_maize))
         ReadingCard(label = "Humidity", value = humidityValue?.let { "%.1f".format(it) } ?: "--", unit = "%", color = Color.Cyan)
         ReadingCard(label = "Temperature", value = temperatureValue?.let { "%.1f".format(it) } ?: "--", unit = "°F", color = Color.Red)

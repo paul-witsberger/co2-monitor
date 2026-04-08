@@ -1,5 +1,6 @@
 package com.example.umco2monitor
 
+import com.example.umco2monitor.data.SensorRepository
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk

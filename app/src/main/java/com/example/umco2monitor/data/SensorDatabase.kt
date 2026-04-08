@@ -1,7 +1,16 @@
-package com.example.umco2monitor
+package com.example.umco2monitor.data
 
 import android.content.Context
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverter
+import androidx.room.TypeConverters
 import kotlinx.coroutines.flow.Flow
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -16,7 +25,7 @@ class Converters {
      * @return The corresponding Instant, or null if the value is null.
      */
     @TypeConverter
-    fun fromTimestamp(value: Long?): Instant? = value?.let { Instant.fromEpochMilliseconds(it) }
+    fun fromTimestamp(value: Long?): Instant? = value?.let { Instant.Companion.fromEpochMilliseconds(it) }
 
     /**
      * Converts an Instant to a Long timestamp.
@@ -107,7 +116,7 @@ interface SensorDataDao {
 /**
  * The Room database for storing sensor data.
  */
-@Database(entities = [SensorDataEntity::class], version = 1)
+@Database(entities = [SensorDataEntity::class, AlarmEventEntity::class], version = 1)
 @TypeConverters(Converters::class)
 abstract class SensorDatabase : RoomDatabase() {
     /**
@@ -115,6 +124,8 @@ abstract class SensorDatabase : RoomDatabase() {
      * @return The [SensorDataDao].
      */
     abstract fun sensorDataDao(): SensorDataDao
+
+    abstract fun alarmEventDao(): AlarmEventDao
 
     companion object {
         @Volatile
@@ -132,7 +143,9 @@ abstract class SensorDatabase : RoomDatabase() {
                     context.applicationContext,
                     SensorDatabase::class.java,
                     "sensor_database"
-                ).build()
+                )
+                .fallbackToDestructiveMigration(dropAllTables = true) // TODO remove this in production; replace with a Migration
+                .build()
                 INSTANCE = instance
                 instance
             }

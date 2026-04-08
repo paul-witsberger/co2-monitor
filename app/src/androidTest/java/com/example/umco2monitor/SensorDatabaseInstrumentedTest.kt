@@ -3,6 +3,9 @@ package com.example.umco2monitor
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.umco2monitor.data.SensorDataDao
+import com.example.umco2monitor.data.SensorDataEntity
+import com.example.umco2monitor.data.SensorDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -36,7 +39,12 @@ class SensorDatabaseInstrumentedTest {
     @Test
     fun insertAndGetAllReadings(): Unit = runTest {
         val now: kotlin.time.Instant = kotlin.time.Instant.fromEpochMilliseconds(Clock.System.now().toEpochMilliseconds())
-        val entity: SensorDataEntity = SensorDataEntity(co2Reading = 500u, temperatureReading = 22f, humidityReading = 45f, timestamp = now)
+        val entity: SensorDataEntity = SensorDataEntity(
+            co2Reading = 500u,
+            temperatureReading = 22f,
+            humidityReading = 45f,
+            timestamp = now
+        )
         dao.insert(entity)
 
         val readings: List<SensorDataEntity> = dao.getAllReadings().first()
@@ -50,8 +58,18 @@ class SensorDatabaseInstrumentedTest {
     @Test
     fun getReadingsInRange(): Unit = runTest {
         val now: kotlin.time.Instant = Clock.System.now()
-        val entity1: SensorDataEntity = SensorDataEntity(co2Reading = 400u, temperatureReading = 20f, humidityReading = 40f, timestamp = now - 2.hours)
-        val entity2: SensorDataEntity = SensorDataEntity(co2Reading = 600u, temperatureReading = 25f, humidityReading = 50f, timestamp = now)
+        val entity1: SensorDataEntity = SensorDataEntity(
+            co2Reading = 400u,
+            temperatureReading = 20f,
+            humidityReading = 40f,
+            timestamp = now - 2.hours
+        )
+        val entity2: SensorDataEntity = SensorDataEntity(
+            co2Reading = 600u,
+            temperatureReading = 25f,
+            humidityReading = 50f,
+            timestamp = now
+        )
         
         dao.insert(entity1)
         dao.insert(entity2)
@@ -64,8 +82,18 @@ class SensorDatabaseInstrumentedTest {
     @Test
     fun deleteReadingsInRange(): Unit = runTest {
         val now: kotlin.time.Instant = Clock.System.now()
-        val entity1: SensorDataEntity = SensorDataEntity(co2Reading = 400u, temperatureReading = 20f, humidityReading = 40f, timestamp = now - 2.hours)
-        val entity2: SensorDataEntity = SensorDataEntity(co2Reading = 600u, temperatureReading = 25f, humidityReading = 50f, timestamp = now)
+        val entity1: SensorDataEntity = SensorDataEntity(
+            co2Reading = 400u,
+            temperatureReading = 20f,
+            humidityReading = 40f,
+            timestamp = now - 2.hours
+        )
+        val entity2: SensorDataEntity = SensorDataEntity(
+            co2Reading = 600u,
+            temperatureReading = 25f,
+            humidityReading = 50f,
+            timestamp = now
+        )
         
         dao.insert(entity1)
         dao.insert(entity2)
@@ -79,7 +107,12 @@ class SensorDatabaseInstrumentedTest {
 
     @Test
     fun deleteAll(): Unit = runTest {
-        val entity: SensorDataEntity = SensorDataEntity(co2Reading = 500u, temperatureReading = 22f, humidityReading = 45f, timestamp = Clock.System.now())
+        val entity: SensorDataEntity = SensorDataEntity(
+            co2Reading = 500u,
+            temperatureReading = 22f,
+            humidityReading = 45f,
+            timestamp = Clock.System.now()
+        )
         dao.insert(entity)
         dao.deleteAll()
 

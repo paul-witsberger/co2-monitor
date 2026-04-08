@@ -1,5 +1,7 @@
 package com.example.umco2monitor
 
+import com.example.umco2monitor.data.SensorDataEntity
+import com.example.umco2monitor.data.SensorRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
@@ -27,7 +29,11 @@ class DataLogger(
             BluetoothHandler.humidityValue
         ) { co2: UShort?, temp: Float?, humid: Float? ->
             if (co2 != null && temp != null && humid != null) {
-                SensorDataEntity(co2Reading = co2, temperatureReading = temp, humidityReading = humid)
+                SensorDataEntity(
+                    co2Reading = co2,
+                    temperatureReading = temp,
+                    humidityReading = humid
+                )
             } else null
         }
             .onEach { entity: SensorDataEntity? ->

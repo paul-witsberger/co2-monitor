@@ -18,6 +18,8 @@ import android.os.PowerManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.example.umco2monitor.data.SensorDatabase
+import com.example.umco2monitor.data.SensorRepository
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +76,8 @@ class MeasurementService : Service() {
         wakeLock?.acquire()
         Timber.d("MeasurementService has acquired the wake lock.")
 
-        val repository: SensorRepository = SensorRepository(SensorDatabase.getInstance(this).sensorDataDao())
+        val repository: SensorRepository =
+            SensorRepository(SensorDatabase.getInstance(this).sensorDataDao())
         val preferencesManager: AlarmPreferencesManager = AlarmPreferencesManager(this)
 
         dataLogger = DataLogger(repository, serviceScope)

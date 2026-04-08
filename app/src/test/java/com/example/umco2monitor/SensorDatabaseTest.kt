@@ -1,5 +1,6 @@
 package com.example.umco2monitor
 
+import com.example.umco2monitor.data.Converters
 import kotlin.test.assertEquals
 import kotlin.time.Instant
 import org.junit.jupiter.api.Assertions.assertNull
@@ -7,7 +8,7 @@ import org.junit.jupiter.api.Test
 
 
 /**
- * Local unit tests for the Room database [Converters].
+ * Local unit tests for the Room database [com.example.umco2monitor.data.Converters].
  */
 class SensorDatabaseTest {
 

@@ -1,4 +1,4 @@
-package com.example.umco2monitor
+package com.example.umco2monitor.data
 
 import kotlinx.coroutines.flow.Flow
 

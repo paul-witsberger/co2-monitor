@@ -11,6 +11,9 @@ import androidx.core.app.ActivityCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.umco2monitor.data.SensorDataEntity
+import com.example.umco2monitor.data.SensorDatabase
+import com.example.umco2monitor.data.SensorRepository
 import com.welie.blessed.BluetoothPeripheral
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
@@ -103,8 +106,10 @@ data class HistorySettings(
  */
 class SensorViewModel(private val application: Application) : ViewModel() {
     
-    private val repository: SensorRepository = SensorRepository(SensorDatabase.getInstance(application).sensorDataDao())
+    private val repository: SensorRepository =
+        SensorRepository(SensorDatabase.getInstance(application).sensorDataDao())
 
+    // TODO consider combining the three StateFlows into one
     private val _bleConnectionState: MutableStateFlow<BleConnectionState> = MutableStateFlow(BleConnectionState.Disconnected)
     /**
      * StateFlow representing the current BLE connection state.

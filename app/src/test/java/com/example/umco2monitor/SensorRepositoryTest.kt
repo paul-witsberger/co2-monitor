@@ -1,5 +1,8 @@
 package com.example.umco2monitor
 
+import com.example.umco2monitor.data.SensorDataDao
+import com.example.umco2monitor.data.SensorDataEntity
+import com.example.umco2monitor.data.SensorRepository
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -27,9 +30,9 @@ class SensorRepositoryTest {
         val mockDao: SensorDataDao = mockk(relaxed = true)
         val repository: SensorRepository = SensorRepository(mockDao)
         val entity: SensorDataEntity = SensorDataEntity(
-            co2Reading = 400u, 
-            temperatureReading = 25f, 
-            humidityReading = 50f, 
+            co2Reading = 400u,
+            temperatureReading = 25f,
+            humidityReading = 50f,
             timestamp = Clock.System.now()
         )
         
