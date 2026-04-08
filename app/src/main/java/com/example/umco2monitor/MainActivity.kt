@@ -47,6 +47,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationCompat
+import com.example.umco2monitor.ui.navigation.AppNavigation
 import com.example.umco2monitor.ui.theme.UMCO2MonitorTheme
 import dagger.hilt.android.AndroidEntryPoint
 import java.text.SimpleDateFormat
@@ -124,14 +125,15 @@ class MainActivity : ComponentActivity() {
         requestMultiplePermissions.launch(initialPermissions.toTypedArray())
 
         setContent {
-            UMCO2MonitorTheme {
-                Scaffold(
-                    modifier = Modifier.fillMaxSize(),
-                    containerColor = colorResource(id = R.color.michigan_blue)
-                ) { innerPadding: PaddingValues ->
-                    MainScreen(viewModel, this, Modifier.padding(innerPadding))
-                }
-            }
+//            UMCO2MonitorTheme {
+//                Scaffold(
+//                    modifier = Modifier.fillMaxSize(),
+//                    containerColor = colorResource(id = R.color.michigan_blue)
+//                ) { innerPadding: PaddingValues ->
+//                    MainScreen(viewModel, this, Modifier.padding(innerPadding))
+//                }
+//            }
+            AppNavigation()
         }
     }
 
