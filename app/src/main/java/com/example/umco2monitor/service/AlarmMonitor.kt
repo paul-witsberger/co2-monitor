@@ -1,8 +1,11 @@
 package com.example.umco2monitor.service
 
+import com.example.umco2monitor.data.AlarmEventEntity
+import com.example.umco2monitor.data.AlarmEventRepository
 import com.example.umco2monitor.data.AlarmPreferences
 import com.example.umco2monitor.data.AppPreferencesManager
 import com.example.umco2monitor.ble.BluetoothHandler
+import com.example.umco2monitor.utils.MathUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -19,7 +22,20 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 private enum class AlarmStatus { NORMAL, INITIAL_ALARM, URGENT_ALARM }
-private data class AlarmState(var status: AlarmStatus = AlarmStatus.NORMAL, var triggeredAt: Instant? = null)
+
+/**
+ * Tracks the state of an alarm, including its database ID so it can be updated.
+ * @property status The current status of the alarm.
+ * @property triggeredAt The time the alarm was triggered.
+ * @property dbEventId The ID of the row in the database.
+ * @property extremeCo2Value The highest/lowest value recorded during the alarm.
+ */
+private data class AlarmState(
+    var status: AlarmStatus = AlarmStatus.NORMAL,
+    var triggeredAt: Instant? = null,
+    var dbEventId: Long? = null, // Tracks the Room DB row
+    var extremeCo2Value: UShort? = null // Tracks the highest/lowest value hit during the alarm
+)
 
 /**
  * Contains the business logic for analyzing sensor data and triggering alarms.
@@ -27,22 +43,25 @@ private data class AlarmState(var status: AlarmStatus = AlarmStatus.NORMAL, var 
  * @param scope The coroutine scope for background processing.
  * @param preferencesManager Manages user-selected alarm priorities.
  * @param notifier The interface to the Android OS for showing notifications.
+ * @param eventRepository The database repository to save historical alarm events.
  */
 class AlarmMonitor(
     private val scope: CoroutineScope,
     private val preferencesManager: AppPreferencesManager,
-    private val notifier: AlarmNotifier
+    private val notifier: AlarmNotifier,
+    private val eventRepository: AlarmEventRepository
 ) {
     private var currentPreferences: AlarmPreferences = AlarmPreferences()
 
     private val highCo2Alarm: AlarmState = AlarmState()
     private val lowCo2Alarm: AlarmState = AlarmState()
 
-    // TODO: Implement user-customizable CO2 threshold below which the alarm will trigger.
+    // TODO: Expose these to AppPreferencesManager so the user can customize them
     private val lowCo2Threshold: UShort = 400u
     private val highCo2Threshold: UShort = 2000u
 
     private var watchdogJob: Job? = null
+    private var smoothedCo2Ema: Float? = null
 
     init {
         observePreferences()
@@ -53,17 +72,24 @@ class AlarmMonitor(
         preferencesManager.preferencesFlow
             .onEach { preferences: AlarmPreferences ->
                 currentPreferences = preferences
-                Timber.Forest.d("Alarm preferences updated: $currentPreferences")
             }
             .launchIn(scope)
     }
 
     private fun observeSensorData() {
         BluetoothHandler.co2Value
-            .onEach { co2: UShort? ->
-                if (co2 != null) {
+            .onEach { rawCo2: UShort? ->
+                if (rawCo2 != null) {
                     resetWatchdog()
-                    checkAlarms(co2)
+
+                    // Apply EMA smoothing to reduce false positives
+                    val (smoothedCo2: UShort, newEma: Float) = MathUtils.calculateSmoothedUShort(
+                        currentValue = rawCo2,
+                        previousEma = smoothedCo2Ema
+                    )
+                    smoothedCo2Ema = newEma
+
+                    checkAlarms(smoothedCo2)
                 }
             }
             .launchIn(scope)
@@ -79,10 +105,12 @@ class AlarmMonitor(
                 alertType = currentPreferences.connectionLostType,
                 notificationId = WATCHDOG_NOTIFICATION_ID
             )
+            // Log connection loss to database
+            eventRepository.insert(AlarmEventEntity(eventType = "CONNECTION_LOST"))
         }
     }
 
-    private fun checkAlarms(co2Reading: UShort) {
+    private suspend fun checkAlarms(co2Reading: UShort) {
         val now: Instant = Clock.System.now()
         val timeFormat: SimpleDateFormat = SimpleDateFormat("h:mm:ss a", Locale.getDefault())
 
@@ -90,23 +118,42 @@ class AlarmMonitor(
         checkAlarmState(co2Reading, lowCo2Threshold, false, lowCo2Alarm, LOW_CO2_NOTIFICATION_ID, now, timeFormat)
     }
 
-    private fun <T: Comparable<T>> checkAlarmState(
-        currentValue: T,
-        threshold: T,
+    private suspend fun checkAlarmState(
+        currentValue: UShort,
+        threshold: UShort,
         isHighAlarm: Boolean,
         alarmState: AlarmState,
         notificationId: Int,
         now: Instant,
         timeFormat: SimpleDateFormat
     ) {
-        // TODO implement a sensor low battery alarm (and maybe a phone low battery alarm)
         val isOutOfRange: Boolean = if (isHighAlarm) currentValue > threshold else currentValue < threshold
 
         if (isOutOfRange) {
+            // Track the most extreme value recorded during this alarm
+            val isMoreExtreme: Boolean = alarmState.extremeCo2Value == null ||
+                    (isHighAlarm && currentValue > alarmState.extremeCo2Value!!) ||
+                    (!isHighAlarm && currentValue < alarmState.extremeCo2Value!!)
+
+            if (isMoreExtreme) {
+                alarmState.extremeCo2Value = currentValue
+            }
+
             when (alarmState.status) {
                 AlarmStatus.NORMAL -> {
                     alarmState.status = AlarmStatus.INITIAL_ALARM
                     alarmState.triggeredAt = now
+
+                    val eventType: String = if (isHighAlarm) "HIGH_CO2" else "LOW_CO2"
+                    val eventEntity: AlarmEventEntity = AlarmEventEntity(
+                        eventType = eventType,
+                        minCo2 = currentValue
+                    )
+
+                    // Insert into DB and save the ID
+                    val insertedId: Long = eventRepository.insert(eventEntity)
+                    alarmState.dbEventId = insertedId
+
                     val timeString: String = timeFormat.format(Date(now.toEpochMilliseconds()))
                     val direction: String = if (isHighAlarm) "exceeded" else "dropped below"
 
@@ -131,7 +178,17 @@ class AlarmMonitor(
                         )
                     }
                 }
-                AlarmStatus.URGENT_ALARM -> { }
+                AlarmStatus.URGENT_ALARM -> {
+                    // Update the DB row periodically if the extreme value changes
+                    alarmState.dbEventId?.let { id: Long ->
+                        eventRepository.update(AlarmEventEntity(
+                            id = id.toInt(),
+                            eventType = if (isHighAlarm) "HIGH_CO2" else "LOW_CO2",
+                            triggeredAt = alarmState.triggeredAt!!,
+                            minCo2 = alarmState.extremeCo2Value
+                        ))
+                    }
+                }
             }
         } else {
             if (alarmState.status != AlarmStatus.NORMAL) {
@@ -145,24 +202,33 @@ class AlarmMonitor(
 
                 notifier.resolveUrgentAlarm(notificationId)
 
+                // Close out the event in the database
+                alarmState.dbEventId?.let { id: Long ->
+                    eventRepository.update(AlarmEventEntity(
+                        id = id.toInt(),
+                        eventType = if (isHighAlarm) "HIGH_CO2" else "LOW_CO2",
+                        triggeredAt = alarmState.triggeredAt!!,
+                        resolvedAt = now,
+                        minCo2 = alarmState.extremeCo2Value
+                    ))
+                }
+
                 // Reset the alarm state
                 alarmState.status = AlarmStatus.NORMAL
                 alarmState.triggeredAt = null
+                alarmState.dbEventId = null
+                alarmState.extremeCo2Value = null
             }
         }
     }
 
     /**
-     * Called when the user manually taps "DISMISS ALARM" on the notification.
+     * Called when the user manually dismisses the alarm, or when conditions return to normal.
+     * @param notificationId The ID of the notification to mute.
      */
     fun muteAlarm(notificationId: Int) {
-        // 1. Kill the loud noise
         notifier.resolveUrgentAlarm(notificationId)
-
-        // 2. Remove the notification from the screen so the user knows it worked
         notifier.cancelNotification(notificationId)
-
-        // Do NOT reset the state machine here. The state stays URGENT_ALARM.
         if (notificationId == WATCHDOG_NOTIFICATION_ID) {
             watchdogJob?.cancel()
         }
@@ -171,6 +237,7 @@ class AlarmMonitor(
     // TODO where should this function be called?
     /**
      * Called when the user manually dismisses the alarm, or when conditions return to normal.
+     * @param notificationId The ID of the notification to mute.
      */
     fun dismissAlarm(notificationId: Int) {
         notifier.resolveUrgentAlarm(notificationId)

@@ -23,6 +23,7 @@ import com.example.umco2monitor.ble.BluetoothHandler
 import com.example.umco2monitor.MainActivity
 import com.example.umco2monitor.R
 import com.example.umco2monitor.ble.BleConnectionState
+import com.example.umco2monitor.data.AlarmEventRepository
 import com.example.umco2monitor.data.SensorRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +42,7 @@ import javax.inject.Inject
 class MeasurementService : Service() {
 
     @Inject lateinit var repository: SensorRepository
+    @Inject lateinit var alarmEventRepository: AlarmEventRepository
     @Inject lateinit var preferencesManager: AppPreferencesManager
     @Inject lateinit var alarmNotifier: AlarmNotifier
 
@@ -87,7 +89,7 @@ class MeasurementService : Service() {
         Timber.d("MeasurementService has acquired the wake lock.")
 
         dataLogger = DataLogger(repository, serviceScope)
-        alarmMonitor = AlarmMonitor(serviceScope, preferencesManager, alarmNotifier)
+        alarmMonitor = AlarmMonitor(serviceScope, preferencesManager, alarmNotifier, alarmEventRepository)
 
         // Register the BroadcastReceiver dynamically
         val filter = IntentFilter(ACTION_DISMISS_ALARM)
