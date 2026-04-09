@@ -7,5 +7,6 @@ import dagger.hilt.android.HiltAndroidApp
 class UMCO2Application : Application() {
     override fun onCreate() {
         super.onCreate()
+        BluetoothHandler.initialize(this)
     }
 }

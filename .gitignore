@@ -22,3 +22,4 @@ Thumbs.db
 # Developer log and LLM instructions
 DEV_LOG.md
 AGENTS.md
+.aiexclude

@@ -18,6 +18,7 @@ import android.os.PowerManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.example.umco2monitor.ble.BleConnectionState
 import com.example.umco2monitor.data.SensorDatabase
 import com.example.umco2monitor.data.SensorRepository
 import kotlinx.coroutines.cancel

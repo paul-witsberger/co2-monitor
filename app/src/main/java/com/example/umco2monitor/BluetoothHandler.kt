@@ -8,6 +8,8 @@ import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import com.example.umco2monitor.ble.BleConnectionState
+import com.example.umco2monitor.ble.DiscoveredDevice
 import com.welie.blessed.BluetoothBytesParser
 import com.welie.blessed.BluetoothCentralManager
 import com.welie.blessed.BluetoothCentralManagerCallback

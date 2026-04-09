@@ -1,5 +1,6 @@
 package com.example.umco2monitor.ui.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bluetooth
@@ -13,6 +14,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -22,6 +24,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.umco2monitor.BluetoothHandler
+import com.example.umco2monitor.ble.BleConnectionState
+import com.example.umco2monitor.ui.components.GlobalStatusBanner
 import com.example.umco2monitor.ui.eventLog.EventLogScreen
 import com.example.umco2monitor.ui.history.HistoryScreen
 import com.example.umco2monitor.ui.home.HomeScreen
@@ -41,6 +46,8 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
 fun AppNavigation() {
     val navController = rememberNavController()
 
+    val bleState: BleConnectionState by BluetoothHandler.bleConnectionState.collectAsState()
+
     val items = listOf(
         Screen.Home,
         Screen.Sensor,
@@ -51,6 +58,9 @@ fun AppNavigation() {
 
     // 2. The Scaffold wraps the entire app, providing the Bottom Bar
     Scaffold(
+        topBar = {
+            GlobalStatusBanner(connectionState = bleState)
+        },
         bottomBar = {
             NavigationBar {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
