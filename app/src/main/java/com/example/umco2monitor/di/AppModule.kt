@@ -1,7 +1,7 @@
 package com.example.umco2monitor.di
 
 import android.content.Context
-import com.example.umco2monitor.AlarmPreferencesManager
+import com.example.umco2monitor.data.AppPreferencesManager
 import com.example.umco2monitor.data.AlarmEventDao
 import com.example.umco2monitor.data.AlarmEventRepository
 import com.example.umco2monitor.data.SensorDataDao
@@ -58,15 +58,15 @@ object AppModule {
     }
 
     /**
-     * Provides the [AlarmPreferencesManager] used to store user settings.
+     * Provides the [AppPreferencesManager] used to store user settings.
      *
      * @param context The application context provided by Hilt.
-     * @return The [AlarmPreferencesManager] instance.
+     * @return The [AppPreferencesManager] instance.
      */
     @Provides
     @Singleton
-    fun provideAlarmPreferencesManager(@ApplicationContext context: Context): AlarmPreferencesManager {
-        return AlarmPreferencesManager(context)
+    fun provideAlarmPreferencesManager(@ApplicationContext context: Context): AppPreferencesManager {
+        return AppPreferencesManager(context)
     }
 
     /**

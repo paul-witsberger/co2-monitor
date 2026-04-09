@@ -1,5 +1,6 @@
-package com.example.umco2monitor
+package com.example.umco2monitor.service
 
+import com.example.umco2monitor.ble.BluetoothHandler
 import com.example.umco2monitor.data.SensorDataEntity
 import com.example.umco2monitor.data.SensorRepository
 import kotlinx.coroutines.CoroutineScope
@@ -38,7 +39,7 @@ class DataLogger(
         }
             .onEach { entity: SensorDataEntity? ->
                 entity?.let {
-                    Timber.d("Recording data: $it")
+                    Timber.Forest.d("Recording data: $it")
                     repository.insert(it)
                 }
             }

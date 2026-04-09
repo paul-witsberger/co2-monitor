@@ -2,7 +2,7 @@ package com.example.umco2monitor.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.umco2monitor.BluetoothHandler
+import com.example.umco2monitor.ble.BluetoothHandler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

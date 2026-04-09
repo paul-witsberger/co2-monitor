@@ -38,6 +38,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.umco2monitor.ble.BleConnectionState
+import com.example.umco2monitor.service.MeasurementService
 import com.example.umco2monitor.ui.navigation.AppNavigation
 import com.example.umco2monitor.ui.theme.UMCO2MonitorTheme
 import dagger.hilt.android.AndroidEntryPoint

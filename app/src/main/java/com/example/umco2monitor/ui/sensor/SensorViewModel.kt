@@ -7,7 +7,7 @@ import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.umco2monitor.BluetoothHandler
+import com.example.umco2monitor.ble.BluetoothHandler
 import com.example.umco2monitor.ble.BleConnectionState
 import com.example.umco2monitor.ble.DiscoveredDevice
 import dagger.hilt.android.lifecycle.HiltViewModel

@@ -2,6 +2,7 @@ package com.example.umco2monitor
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.umco2monitor.ble.BluetoothHandler
 import io.mockk.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After

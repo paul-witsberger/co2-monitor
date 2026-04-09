@@ -31,6 +31,7 @@ import com.example.umco2monitor.ui.history.HistorySettings
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
@@ -353,7 +354,7 @@ fun DrawScope.drawSeries(
         if (isFirstPoint) {
             path.moveTo(x, y)
         } else {
-            val gap: Long = currentTimestamp - (lastTimestamp ?: 0L)
+            val gap: Long = abs(currentTimestamp - (lastTimestamp))
             if (gap > maxGapMs) {
                 path.moveTo(x, y)
             } else {

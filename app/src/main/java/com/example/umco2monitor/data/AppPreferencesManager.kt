@@ -1,4 +1,4 @@
-package com.example.umco2monitor
+package com.example.umco2monitor.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -17,7 +17,6 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
  */
 enum class AlertType { URGENT, REGULAR, INFO }
 
-// TODO what other alarms should be added?
 /**
  * Stores the preferences for different alarm types.
  * @param initialOutageType The type of alarm to trigger when CO2 initially exits the acceptable range.
@@ -37,7 +36,7 @@ data class AlarmPreferences(
  *
  * @param context The application context.
  */
-class AlarmPreferencesManager(private val context: Context) {
+class AppPreferencesManager(private val context: Context) {
 
     // Define the keys used to store the values
     private val INITIAL_OUTAGE_KEY = stringPreferencesKey("initial_outage_type")

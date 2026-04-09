@@ -35,7 +35,7 @@
             </intent-filter>
         </activity>
         <service
-            android:name=".MeasurementService"
+            android:name=".service.MeasurementService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
     </application>

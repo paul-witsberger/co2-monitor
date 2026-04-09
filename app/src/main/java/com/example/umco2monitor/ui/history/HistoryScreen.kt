@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.umco2monitor.ui.components.SensorPlot
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Screen displaying the historical data chart and settings.
@@ -35,10 +35,10 @@ fun HistoryScreen(viewModel: HistoryViewModel = hiltViewModel()) {
     val uiState: HistoryUiState by viewModel.uiState.collectAsState()
 
     val timeRanges: List<Pair<String, Duration>> = listOf(
+        "15M" to 15.minutes,
         "1H" to 1.hours,
         "6H" to 6.hours,
-        "24H" to 24.hours,
-        "7D" to 7.days
+        "24H" to 24.hours
     )
 
     Column(

@@ -1,5 +1,6 @@
-package com.example.umco2monitor
+package com.example.umco2monitor.service
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,7 +8,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.Manifest
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -15,15 +15,22 @@ import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import com.example.umco2monitor.data.AlertType
+import com.example.umco2monitor.R
+import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
+import javax.inject.Inject
+import javax.inject.Singleton
 
-// TODO request ACCESS_NOTIFICATION_POLICY permission to override Do Not Disturb
 /**
  * Handles all Android Framework interactions for displaying notifications and playing sounds.
  *
  * @param context The application context.
  */
-class AlarmNotifier(private val context: Context) {
+@Singleton
+class AlarmNotifier @Inject constructor(
+    @param:ApplicationContext private val context: Context
+) {
 
     private val notificationManager: NotificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private var mediaPlayer: MediaPlayer? = null
@@ -45,7 +52,7 @@ class AlarmNotifier(private val context: Context) {
         } else true
 
         if (!postNotificationsGranted) {
-            Timber.w("Cannot send alarm notification: POST_NOTIFICATIONS permission not granted.")
+            Timber.Forest.w("Cannot send alarm notification: POST_NOTIFICATIONS permission not granted.")
             return
         }
 
@@ -73,7 +80,7 @@ class AlarmNotifier(private val context: Context) {
             activeUrgentAlarms.add(notificationId)
             startAudibleAlarm()
 
-            val dismissIntent: Intent = Intent(MeasurementService.ACTION_DISMISS_ALARM).apply {
+            val dismissIntent: Intent = Intent(MeasurementService.Companion.ACTION_DISMISS_ALARM).apply {
                 setPackage(context.packageName)
                 putExtra("NOTIFICATION_ID", notificationId)
             }
@@ -134,18 +141,30 @@ class AlarmNotifier(private val context: Context) {
                 start()
             }
         } catch (e: Exception) {
-            Timber.e(e, "Failed to play audible alarm")
+            Timber.Forest.e(e, "Failed to play audible alarm")
         }
     }
 
     private fun createNotificationChannels() {
-        val urgentChannel = NotificationChannel(URGENT_ALARM_CHANNEL_ID, "Urgent Sensor Alarms", NotificationManager.IMPORTANCE_HIGH).apply {
+        val urgentChannel = NotificationChannel(
+            URGENT_ALARM_CHANNEL_ID,
+            "Urgent Sensor Alarms",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
             description = "Critical alerts requiring immediate attention."
         }
-        val regularChannel = NotificationChannel(REGULAR_ALARM_CHANNEL_ID, "Regular Sensor Alarms", NotificationManager.IMPORTANCE_HIGH).apply {
+        val regularChannel = NotificationChannel(
+            REGULAR_ALARM_CHANNEL_ID,
+            "Regular Sensor Alarms",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
             description = "Initial sensor warnings."
         }
-        val infoChannel = NotificationChannel(INFO_NOTIFICATION_CHANNEL_ID, "Sensor Info Notifications", NotificationManager.IMPORTANCE_DEFAULT).apply {
+        val infoChannel = NotificationChannel(
+            INFO_NOTIFICATION_CHANNEL_ID,
+            "Sensor Info Notifications",
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply {
             description = "General info like returning to normal levels."
         }
         notificationManager.createNotificationChannel(urgentChannel)

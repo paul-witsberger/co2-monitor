@@ -1,5 +1,8 @@
-package com.example.umco2monitor
+package com.example.umco2monitor.service
 
+import com.example.umco2monitor.data.AlarmPreferences
+import com.example.umco2monitor.data.AppPreferencesManager
+import com.example.umco2monitor.ble.BluetoothHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -10,6 +13,8 @@ import timber.log.Timber
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.time.Clock
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -25,7 +30,7 @@ private data class AlarmState(var status: AlarmStatus = AlarmStatus.NORMAL, var 
  */
 class AlarmMonitor(
     private val scope: CoroutineScope,
-    private val preferencesManager: AlarmPreferencesManager,
+    private val preferencesManager: AppPreferencesManager,
     private val notifier: AlarmNotifier
 ) {
     private var currentPreferences: AlarmPreferences = AlarmPreferences()
@@ -48,7 +53,7 @@ class AlarmMonitor(
         preferencesManager.preferencesFlow
             .onEach { preferences: AlarmPreferences ->
                 currentPreferences = preferences
-                Timber.d("Alarm preferences updated: $currentPreferences")
+                Timber.Forest.d("Alarm preferences updated: $currentPreferences")
             }
             .launchIn(scope)
     }
@@ -78,7 +83,7 @@ class AlarmMonitor(
     }
 
     private fun checkAlarms(co2Reading: UShort) {
-        val now: Instant = kotlin.time.Clock.System.now()
+        val now: Instant = Clock.System.now()
         val timeFormat: SimpleDateFormat = SimpleDateFormat("h:mm:ss a", Locale.getDefault())
 
         checkAlarmState(co2Reading, highCo2Threshold, true, highCo2Alarm, HIGH_CO2_NOTIFICATION_ID, now, timeFormat)
@@ -113,7 +118,7 @@ class AlarmMonitor(
                     )
                 }
                 AlarmStatus.INITIAL_ALARM -> {
-                    val duration: kotlin.time.Duration = now - alarmState.triggeredAt!!
+                    val duration: Duration = now - alarmState.triggeredAt!!
                     if (duration > 30.seconds) {
                         alarmState.status = AlarmStatus.URGENT_ALARM
                         val direction: String = if (isHighAlarm) "above" else "below"

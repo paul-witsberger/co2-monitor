@@ -1,6 +1,7 @@
 package com.example.umco2monitor
 
 import android.app.Application
+import com.example.umco2monitor.ble.BluetoothHandler
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp

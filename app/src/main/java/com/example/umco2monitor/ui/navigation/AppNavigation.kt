@@ -24,7 +24,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.example.umco2monitor.BluetoothHandler
+import com.example.umco2monitor.ble.BluetoothHandler
 import com.example.umco2monitor.ble.BleConnectionState
 import com.example.umco2monitor.ui.components.GlobalStatusBanner
 import com.example.umco2monitor.ui.eventLog.EventLogScreen

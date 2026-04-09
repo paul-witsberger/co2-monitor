@@ -1,43 +1,52 @@
-package com.example.umco2monitor
+package com.example.umco2monitor.service
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.Manifest
-import android.content.Context
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.example.umco2monitor.data.AppPreferencesManager
+import com.example.umco2monitor.ble.BluetoothHandler
+import com.example.umco2monitor.MainActivity
+import com.example.umco2monitor.R
 import com.example.umco2monitor.ble.BleConnectionState
-import com.example.umco2monitor.data.SensorDatabase
 import com.example.umco2monitor.data.SensorRepository
-import kotlinx.coroutines.cancel
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.SupervisorJob
 import timber.log.Timber
+import javax.inject.Inject
 
 /**
  * A foreground service that ensures continuous BLE connection and data recording.
  */
+@AndroidEntryPoint
 class MeasurementService : Service() {
+
+    @Inject lateinit var repository: SensorRepository
+    @Inject lateinit var preferencesManager: AppPreferencesManager
+    @Inject lateinit var alarmNotifier: AlarmNotifier
 
     private val serviceScope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private lateinit var dataLogger: DataLogger
-    private lateinit var alarmNotifier: AlarmNotifier
     private lateinit var alarmMonitor: AlarmMonitor
 
     private var wakeLock: PowerManager.WakeLock? = null
@@ -77,12 +86,7 @@ class MeasurementService : Service() {
         wakeLock?.acquire()
         Timber.d("MeasurementService has acquired the wake lock.")
 
-        val repository: SensorRepository =
-            SensorRepository(SensorDatabase.getInstance(this).sensorDataDao())
-        val preferencesManager: AlarmPreferencesManager = AlarmPreferencesManager(this)
-
         dataLogger = DataLogger(repository, serviceScope)
-        alarmNotifier = AlarmNotifier(this)
         alarmMonitor = AlarmMonitor(serviceScope, preferencesManager, alarmNotifier)
 
         // Register the BroadcastReceiver dynamically

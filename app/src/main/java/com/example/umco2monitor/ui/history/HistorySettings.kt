@@ -1,7 +1,7 @@
 package com.example.umco2monitor.ui.history
 
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Data class to track which sensor types are visible in the history plot.
@@ -15,5 +15,5 @@ data class HistorySettings(
     val showCo2: Boolean = true,
     val showTemperature: Boolean = true,
     val showHumidity: Boolean = true,
-    val timeRange: Duration = 1.hours
+    val timeRange: Duration = 15.minutes
 )

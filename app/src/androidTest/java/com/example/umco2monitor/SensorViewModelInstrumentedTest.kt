@@ -2,6 +2,7 @@ package com.example.umco2monitor
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.lifecycle.ViewModelProvider
+import com.example.umco2monitor.ble.BluetoothHandler
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertEquals
 import org.junit.Before

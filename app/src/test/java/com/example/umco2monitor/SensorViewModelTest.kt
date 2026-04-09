@@ -7,6 +7,7 @@ import android.os.Process
 import android.text.TextUtils
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.example.umco2monitor.ble.BluetoothHandler
 import com.welie.blessed.BluetoothPeripheral
 import io.mockk.*
 import kotlinx.coroutines.Dispatchers

@@ -1,5 +1,11 @@
 package com.example.umco2monitor
 
+import com.example.umco2monitor.ble.BluetoothHandler
+import com.example.umco2monitor.data.AlarmPreferences
+import com.example.umco2monitor.data.AppPreferencesManager
+import com.example.umco2monitor.data.AlertType
+import com.example.umco2monitor.service.AlarmMonitor
+import com.example.umco2monitor.service.AlarmNotifier
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -16,7 +22,7 @@ import org.junit.jupiter.api.Test
 class AlarmMonitorTest {
 
     private lateinit var mockNotifier: AlarmNotifier
-    private lateinit var mockPreferencesManager: AlarmPreferencesManager
+    private lateinit var mockPreferencesManager: AppPreferencesManager
     private val testDispatcher = UnconfinedTestDispatcher()
 
     private val co2Flow = MutableStateFlow<UShort?>(null)

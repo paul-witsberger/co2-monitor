@@ -2,6 +2,7 @@ package com.example.umco2monitor
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.umco2monitor.ble.BluetoothHandler
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.runner.RunWith

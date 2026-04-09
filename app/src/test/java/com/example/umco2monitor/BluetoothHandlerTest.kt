@@ -3,6 +3,7 @@ package com.example.umco2monitor
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattService
+import com.example.umco2monitor.ble.BluetoothHandler
 import com.welie.blessed.BluetoothPeripheral
 import com.welie.blessed.from16BitString
 import com.welie.blessed.GattStatus

@@ -1,4 +1,4 @@
-package com.example.umco2monitor
+package com.example.umco2monitor.ble
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -8,8 +8,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
-import com.example.umco2monitor.ble.BleConnectionState
-import com.example.umco2monitor.ble.DiscoveredDevice
 import com.welie.blessed.BluetoothBytesParser
 import com.welie.blessed.BluetoothCentralManager
 import com.welie.blessed.BluetoothCentralManagerCallback
@@ -56,7 +54,8 @@ object BluetoothHandler {
     internal var dispatcher: CoroutineDispatcher = Dispatchers.IO
     private var scope: CoroutineScope = CoroutineScope(dispatcher + SupervisorJob())
 
-    private val _bleConnectionState: MutableStateFlow<BleConnectionState> = MutableStateFlow(BleConnectionState.Disconnected)
+    private val _bleConnectionState: MutableStateFlow<BleConnectionState> =
+        MutableStateFlow(BleConnectionState.Disconnected)
     /**
      * Public state flow for BLE connection state.
      */
@@ -141,30 +140,30 @@ object BluetoothHandler {
 
     internal val peripheralCallback: BluetoothPeripheralCallback = object : BluetoothPeripheralCallback() {
         override fun onServicesDiscovered(peripheral: BluetoothPeripheral) {
-            Timber.i("Services discovered for ${peripheral.name}")
+            Timber.Forest.i("Services discovered for ${peripheral.name}")
 
             peripheral.readCharacteristic(DIS_SERVICE_UUID, MANUFACTURER_NAME_CHARACTERISTIC_UUID)
             peripheral.readCharacteristic(DIS_SERVICE_UUID, MODEL_NUMBER_CHARACTERISTIC_UUID)
 
             peripheral.getCharacteristic(BTS_SERVICE_UUID, BATTERY_LEVEL_CHARACTERISTIC_UUID)?.let { characteristic: BluetoothGattCharacteristic ->
-                Timber.i("Enabling notifications for battery level characteristic")
+                Timber.Forest.i("Enabling notifications for battery level characteristic")
                 peripheral.readCharacteristic(characteristic)
                 peripheral.startNotify(characteristic)
             }
 
             peripheral.getCharacteristic(SENSOR_SERVICE_UUID, CO2_CHARACTERISTIC_UUID)?.let { characteristic: BluetoothGattCharacteristic ->
-                Timber.i("Enabling notifications for CO2 characteristic")
+                Timber.Forest.i("Enabling notifications for CO2 characteristic")
                 peripheral.startNotify(characteristic)
             }
 
             peripheral.getService(ESS_SERVICE_UUID)?.let { service ->
-                Timber.i("Found Environmental Sensing Service")
+                Timber.Forest.i("Found Environmental Sensing Service")
                 service.getCharacteristic(TEMPERATURE_CHARACTERISTIC_UUID)?.let { characteristic: BluetoothGattCharacteristic ->
-                    Timber.i("Enabling notifications for temperature characteristic")
+                    Timber.Forest.i("Enabling notifications for temperature characteristic")
                     peripheral.startNotify(characteristic)
                 }
                 service.getCharacteristic(HUMIDITY_CHARACTERISTIC_UUID)?.let { characteristic: BluetoothGattCharacteristic ->
-                    Timber.i("Enabling notifications for humidity characteristic")
+                    Timber.Forest.i("Enabling notifications for humidity characteristic")
                     peripheral.startNotify(characteristic)
                 }
             }
@@ -182,24 +181,25 @@ object BluetoothHandler {
                     else -> "Unknown Characteristic"
                 }
                 if (peripheral.isNotifying(characteristic)) {
-                    Timber.i("SUCCESS: Notifications are ON for $characteristicName characteristic")
+                    Timber.Forest.i("SUCCESS: Notifications are ON for $characteristicName characteristic")
                 } else {
-                    Timber.i("SUCCESS: Notifications are OFF for $characteristicName characteristic")
+                    Timber.Forest.i("SUCCESS: Notifications are OFF for $characteristicName characteristic")
                 }
             } else {
-                Timber.e("ERROR: Changing notification state failed for ${characteristic.uuid} with status $status")
+                Timber.Forest.e("ERROR: Changing notification state failed for ${characteristic.uuid} with status $status")
             }
         }
 
         override fun onCharacteristicUpdate(peripheral: BluetoothPeripheral, value: ByteArray, characteristic: BluetoothGattCharacteristic, status: GattStatus) {
             if (status != GattStatus.SUCCESS) return
 
-            val parser: BluetoothBytesParser = BluetoothBytesParser(value, offset = 0, byteOrder = ByteOrder.LITTLE_ENDIAN)
+            val parser: BluetoothBytesParser =
+                BluetoothBytesParser(value, offset = 0, byteOrder = ByteOrder.LITTLE_ENDIAN)
 
             when (characteristic.uuid) {
                 CO2_CHARACTERISTIC_UUID -> {
                     val co2: UShort = parser.getUInt16()
-                    Timber.i("Received CO2 value: $co2")
+                    Timber.Forest.i("Received CO2 value: $co2")
                     scope.launch { _co2Value.emit(co2) }
                 }
 
@@ -207,21 +207,21 @@ object BluetoothHandler {
                     val rawTemp: Short = parser.getInt16()
                     val tempC: Float = rawTemp / 100.0f
                     val temp: Float = (tempC * 9.0f / 5.0f) + 32f
-                    Timber.i("Received Temperature value: $temp")
+                    Timber.Forest.i("Received Temperature value: $temp")
                     scope.launch { _temperatureValue.emit(temp) }
                 }
 
                 HUMIDITY_CHARACTERISTIC_UUID -> {
                     val rawHumidity: UShort = parser.getUInt16()
                     val humidity: Float = rawHumidity.toFloat() / 100.0f
-                    Timber.i("Received Humidity value: $humidity")
+                    Timber.Forest.i("Received Humidity value: $humidity")
                     scope.launch { _humidityValue.emit(humidity) }
                 }
 
                 BATTERY_LEVEL_CHARACTERISTIC_UUID -> {
                     if (value.isNotEmpty()) {
                         val batteryLevel: UInt = parser.getUInt8()
-                        Timber.i("Received Battery Level: $batteryLevel%")
+                        Timber.Forest.i("Received Battery Level: $batteryLevel%")
                         scope.launch { _batteryLevel.emit(batteryLevel) }
                     }
                 }
@@ -233,10 +233,10 @@ object BluetoothHandler {
         override fun onDiscovered(peripheral: BluetoothPeripheral, scanResult: ScanResult) {
             if (peripheral.name.isBlank()) return
 
-            Timber.i("Discovered '${peripheral.name}' with address '${peripheral.address}'")
+            Timber.Forest.i("Discovered '${peripheral.name}' with address '${peripheral.address}'")
             val currentState: BleConnectionState = _bleConnectionState.value
             val currentDevices: List<DiscoveredDevice> = if (currentState is BleConnectionState.Scanning) currentState.discoveredDevices else emptyList()
-            
+
             if (currentDevices.none { it.address == peripheral.address }) {
                 val newDevice: DiscoveredDevice = DiscoveredDevice(peripheral.name, peripheral.address, peripheral)
                 _bleConnectionState.update { state: BleConnectionState ->
@@ -247,12 +247,12 @@ object BluetoothHandler {
 
         override fun onConnected(peripheral: BluetoothPeripheral) {
             peripheral.requestConnectionPriority(ConnectionPriority.HIGH)
-            Timber.i("Connected to ${peripheral.name}")
+            Timber.Forest.i("Connected to ${peripheral.name}")
             _bleConnectionState.value = BleConnectionState.Connected(peripheral)
         }
 
         override fun onDisconnected(peripheral: BluetoothPeripheral, status: HciStatus) {
-            Timber.i("Disconnected from ${peripheral.name}. Reason: $status")
+            Timber.Forest.i("Disconnected from ${peripheral.name}. Reason: $status")
 
             // TODO consider adding an error state depending on how the disconnect happened
             // Check if this was an intentional disconnect or a drop
@@ -273,18 +273,18 @@ object BluetoothHandler {
         }
 
         override fun onConnectionFailed(peripheral: BluetoothPeripheral, status: HciStatus) {
-            Timber.e("Connection to ${peripheral.name} failed with status $status")
+            Timber.Forest.e("Connection to ${peripheral.name} failed with status $status")
             _bleConnectionState.value = BleConnectionState.Error("Connection failed with status: $status \n(Error code: ${status.value})")
         }
 
         override fun onScanFailed(scanFailure: ScanFailure) {
-            Timber.e("Scan failed with error $scanFailure")
+            Timber.Forest.e("Scan failed with error $scanFailure")
             _bleConnectionState.value = BleConnectionState.Error("Scan failed")
         }
 
         override fun onBluetoothAdapterStateChanged(state: Int) {
             if (state == BluetoothAdapter.STATE_OFF) {
-                Timber.e("Bluetooth adapter turned off")
+                Timber.Forest.e("Bluetooth adapter turned off")
                 _bleConnectionState.value = BleConnectionState.Error("Bluetooth is off")
             }
         }
@@ -297,13 +297,14 @@ object BluetoothHandler {
      */
     fun initialize(context: Context) {
         if (isInitialized) return
-        Timber.plant(Timber.DebugTree())
+        Timber.Forest.plant(Timber.DebugTree())
 
         handlerThread = HandlerThread("BlessedBleThread", Process.THREAD_PRIORITY_DEFAULT)
         handlerThread.start()
         bleHandler = Handler(handlerThread.looper)
 
-        this.centralManager = BluetoothCentralManager(context.applicationContext, centralManagerCallback, bleHandler)
+        this.centralManager =
+            BluetoothCentralManager(context.applicationContext, centralManagerCallback, bleHandler)
         isInitialized = true
     }
 
